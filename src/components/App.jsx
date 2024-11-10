@@ -1,4 +1,4 @@
-import React, { useState } from 'react'
+import React, { useState, useEffect } from 'react'
 
 import { NotesList } from './NotesList'
 import { NoteForm } from './NoteForm'
@@ -9,26 +9,43 @@ export const App = (props) => {
     const [notes, setNotes] = useState([])
     const [selected, setSelected] = useState(null)
 
-    // (!) Get notes from service
+    useEffect(() => {
+        const fetchNotes = async () => {
+            try {
+                const notesData = await service.getNotes();
+                setNotes(notesData);
+            } catch (error) {
+                console.error("Error fetching notes:", error);
+            }
+        };
+        fetchNotes();
+    }, [service]);
 
     // Select new empty note
-    function newNote(){
-
+    function newNote() {
+        setSelected({ id: null, title: '', text: '' });
     }
 
     // Set note as selected
-    function onSelect(note){
-
+    function onSelect(note) {
+        setSelected(note);
     }
 
     // Save note to service
-    function onSubmit(note){
-
+    async function onSubmit(note) {
+        try {
+            await service.saveNote(note);
+            const updatedNotes = await service.getNotes();
+            setNotes(updatedNotes);
+            setSelected(null);
+        } catch (error) {
+            console.error("Error saving note:", error);
+        }
     }
 
     // Unselect note
-    function onCancel(){
-
+    function onCancel() {
+        setSelected(null);
     }
 
     return (
@@ -40,11 +57,19 @@ export const App = (props) => {
             </div>
             <div className="row">
                 <div className="col-md-4">
-                    <NotesList notes={[]} />
+                    <NotesList notes={notes} onSelect={onSelect} selected={selected} />
                 </div>
                 <div className="col-md-8">
-                    <NoteForm />
-                    <div><button id="new-note">New Note</button></div>
+                    {selected ? (
+                        <NoteForm
+                            note={selected}
+                            onChange={setSelected}
+                            onSubmit={onSubmit}
+                            onCancel={onCancel}
+                        />
+                    ) : (
+                        <button data-testid="new-note" onClick={newNote}>New Note</button>
+                    )}
                 </div>
             </div>
         </div>
